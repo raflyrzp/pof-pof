@@ -10,14 +10,14 @@ const CONFIG = {
   POLAROID_CAPTION: "pof-pof❄️",
   NORMAL_QUOTES: [
     "satu-satu aja, kelar kok.",
-    "rehat 5 menit aman.",
+    "isokay ngeluh.",
     "kepalanya berasap ya?",
     "udah sejauh ini, lumayan banget.",
     "deadline masih nunggu, santai.",
     "aku juga males nugas.",
     "dingin ya? aku juga.",
     "jangan ditumpuk 4, serem.",
-    "makasih udah dibikin."
+    "makasih udah ngebuat aku."
   ],
   RARE_INSIDE_JOKES: [
     "lu makan, gua kasih 100k. suapin",
