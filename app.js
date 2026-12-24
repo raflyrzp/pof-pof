@@ -7,7 +7,7 @@ const CONFIG = {
   ],
   MOON_SECRET_TEXT: "proud of you, quietly.",
   MOON_SECRET_TEXT_THIRD: "the moon is beautiful, isn't it?",
-  POLAROID_CAPTION: "Pof-Pof • Jeda Sebentar ❄️",
+  POLAROID_CAPTION: "pof-pof❄️",
   NORMAL_QUOTES: [
     "satu-satu aja, kelar kok.",
     "rehat 5 menit aman.",
