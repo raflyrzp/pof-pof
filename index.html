@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b132b">
+  <meta name="description" content="Pof-Pof — malam bersalju hangat untuk jeda sebentar.">
+  <title>Pof-Pof</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='38%25' cy='32%25' r='68%25'%3E%3Cstop offset='0%25' stop-color='%23fffdf9'/%3E%3Cstop offset='65%25' stop-color='%23e7f1fa'/%3E%3Cstop offset='100%25' stop-color='%239eb8d9'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%230b132b'/%3E%3Ccircle cx='32' cy='35' r='19' fill='url(%23g)'/%3E%3Cpath d='M48 12l1.8 4.4L54 18l-4.2 1.6L48 24l-1.8-4.4L42 18l4.2-1.6z' fill='%23ffcf70'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="Dunia salju interaktif Pof-Pof"></canvas>
+
+  <header class="hud-left">
+    <h1 class="brand-mark" id="brandMark" translate="no">Pof-Pof</h1>
+    <button type="button" class="night-pill" id="nightReopenBtn" aria-label="Buka pengingat tidur">
+      <span aria-hidden="true">🌙</span>
+      <span>Zzz</span>
+    </button>
+  </header>
+
+  <nav class="hud-right" aria-label="Kontrol Pof-Pof">
+    <button type="button" class="icon-btn" id="audioBtn" aria-label="Matikan suara" aria-pressed="false">
+      <svg id="iconSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+        <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+        <path d="M18.6 5.8a9 9 0 0 1 0 12.4"/>
+      </svg>
+      <svg id="iconSoundOff" class="is-hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+        <path d="M22 9l-6 6"/>
+        <path d="M16 9l6 6"/>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn" id="resetBtn" aria-label="Embusan angin reset salju">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 8h11a3 3 0 1 0-2.6-4.5"/>
+        <path d="M3 13h15a2.8 2.8 0 1 1-2.4 4.2"/>
+        <path d="M3 18h7.5"/>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn" id="cameraBtn" aria-label="Ambil foto Polaroid">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.4-2h4.2l1.4 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9z"/>
+        <circle cx="12" cy="13" r="3.4"/>
+      </svg>
+    </button>
+  </nav>
+
+  <p class="hint-text" id="hintText">Usap salju di bawah untuk menggulung…</p>
+
+  <div class="flash-layer" id="flashLayer" aria-hidden="true"></div>
+
+  <div class="modal-backdrop" id="polaroidModal" role="dialog" aria-modal="true" aria-labelledby="polaroidTitle">
+    <div class="polaroid-sheet">
+      <h2 id="polaroidTitle" class="sr-only">Pratinjau Foto Polaroid Pof-Pof</h2>
+      <img id="polaroidImg" class="polaroid-preview" width="318" height="378" alt="Hasil foto Polaroid malam salju Pof-Pof">
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="savePolaroidBtn">Simpan Foto</button>
+        <button type="button" class="btn-quiet" id="closePolaroidBtn">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="nightModal" role="dialog" aria-modal="true" aria-labelledby="nightCaption">
+    <div class="night-card-wrap">
+      <div class="zzz-drift" aria-hidden="true">
+        <span>z</span><span>Z</span><span>z</span>
+      </div>
+      <button type="button" class="night-card" id="nightDismissBtn" aria-label="Tutup pengingat tidur">
+        <div class="night-photo-frame">
+          <img id="nightPhoto" class="night-photo is-hidden" width="276" height="276" alt="Foto tidur nyenyak">
+          <svg id="nightFallback" class="night-fallback is-visible" viewBox="0 0 300 300" role="img" aria-label="Ilustrasi tidur hangat di malam bersalju">
+            <defs>
+              <linearGradient id="nfSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0b1430"/>
+                <stop offset="62%" stop-color="#1a2850"/>
+                <stop offset="100%" stop-color="#283963"/>
+              </linearGradient>
+              <radialGradient id="nfGlow" cx="76%" cy="54%" r="48%">
+                <stop offset="0%" stop-color="#ffdf91" stop-opacity="0.46"/>
+                <stop offset="55%" stop-color="#ffad4c" stop-opacity="0.14"/>
+                <stop offset="100%" stop-color="#ffad4c" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="nfBlanket" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3c5482"/>
+                <stop offset="55%" stop-color="#2c4069"/>
+                <stop offset="100%" stop-color="#1e2d4f"/>
+              </linearGradient>
+              <radialGradient id="nfPillow" cx="35%" cy="35%" r="70%">
+                <stop offset="0%" stop-color="#f8f2e6"/>
+                <stop offset="100%" stop-color="#d8ceb9"/>
+              </radialGradient>
+            </defs>
+            <rect width="300" height="300" fill="url(#nfSky)"/>
+            <rect width="300" height="300" fill="url(#nfGlow)"/>
+            <circle cx="52" cy="52" r="2.2" fill="#fff4d2" opacity="0.9"/>
+            <circle cx="96" cy="36" r="1.4" fill="#dce8f8" opacity="0.7"/>
+            <circle cx="144" cy="58" r="1.8" fill="#fff4d2" opacity="0.8"/>
+            <circle cx="242" cy="48" r="2.0" fill="#dce8f8" opacity="0.75"/>
+            <circle cx="206" cy="32" r="1.3" fill="#fff4d2" opacity="0.7"/>
+            <path d="M74 88a22 22 0 1 1 20-31 17 17 0 1 0-20 31z" fill="#fff4d2" opacity="0.92"/>
+            <ellipse cx="236" cy="176" rx="22" ry="26" fill="#ffdf91" opacity="0.22"/>
+            <rect x="228" y="160" width="16" height="24" rx="5" fill="#ffdf91" stroke="#5c4c43" stroke-width="2.5"/>
+            <path d="M225 160h22M227 185h18M236 154v6" stroke="#5c4c43" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="110" cy="196" rx="56" ry="28" fill="url(#nfPillow)"/>
+            <path d="M36 226c16-42 64-56 122-48 48 6 92 24 114 52v70H36v-74z" fill="url(#nfBlanket)"/>
+            <path d="M40 226c26-26 76-36 130-28 42 6 78 20 100 42" fill="none" stroke="#9eb8d9" stroke-width="2.4" stroke-opacity="0.34" stroke-linecap="round"/>
+            <circle cx="116" cy="178" r="29" fill="#f7dec8"/>
+            <path d="M90 172c2-22 18-32 36-30 16 2 24 14 23 26-8-9-22-14-36-11-11 2-18 8-23 15z" fill="#3a3340"/>
+            <path d="M105 181c3 3 7 3 10 0M124 181c3 3 7 3 10 0" fill="none" stroke="#423745" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse cx="104" cy="187" rx="5" ry="3" fill="#e89a96" opacity="0.52"/>
+            <ellipse cx="134" cy="187" rx="5" ry="3" fill="#e89a96" opacity="0.52"/>
+            <path d="M117 189c2 1.8 4 1.8 6 0" fill="none" stroke="#6c5052" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M152 126h9l-9 9h9" fill="none" stroke="#ffdf91" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+            <path d="M170 107h12l-12 12h12" fill="none" stroke="#ffdf91" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+          </svg>
+        </div>
+        <p class="night-caption" id="nightCaption">Udah malem banget… jangan lupa tidur ya 🌙</p>
+        <p class="night-tap-note">Ketuk kartu untuk lanjut main</p>
+      </button>
+    </div>
+  </div>
+
+  <div class="sr-only" id="liveRegion" aria-live="polite"></div>
+
+  <script src="./audio.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
