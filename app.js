@@ -244,6 +244,21 @@ const CONFIG = {
       hopPhase: 0,
       earTwitch: 0,
       facing: -1
+    },
+    nightPolaroid: {
+      state: "hidden",
+      x: 0,
+      y: -60,
+      anchorX: 0,
+      targetY: 0,
+      nx: 0.72,
+      nyDepth: 0.24,
+      rot: -0.14,
+      phase: 0.7,
+      scale: 1,
+      vScale: 0,
+      sparkTimer: 0,
+      zzzTimer: 1.5
     }
   };
 
@@ -445,6 +460,36 @@ const CONFIG = {
         world.snowCat.y = world.snowCat.targetY;
       }
     }
+
+    const np = world.nightPolaroid;
+    if (np.state !== "hidden") {
+      np.anchorX = clamp(np.nx * W, 44, W - 44);
+      const top = getSnowTopY(np.anchorX);
+      np.targetY = clamp(top + (H - top) * np.nyDepth, top + 28, H - 46);
+      if (np.state === "landed") {
+        np.x = np.anchorX;
+        np.y = np.targetY;
+      }
+    }
+  }
+
+  function spawnNightPolaroid() {
+    const np = world.nightPolaroid;
+    np.nx = W < 620 ? 0.68 : 0.64;
+    np.nyDepth = 0.24;
+    np.anchorX = clamp(np.nx * W, 48, W - 48);
+    const top = getSnowTopY(np.anchorX);
+    np.targetY = clamp(top + (H - top) * np.nyDepth, top + 28, H - 48);
+    np.x = np.anchorX;
+    np.y = -42 * baseUnit;
+    np.rot = -0.18;
+    np.phase = Math.random() * Math.PI * 2;
+    np.scale = 1;
+    np.vScale = 0;
+    np.sparkTimer = 0.1;
+    np.zzzTimer = 1.6;
+    np.state = "falling";
+    preloadNextNightPhoto();
   }
 
   function emitSnowPuff(x, y, count = 10, spread = 1, warm = false) {
@@ -972,6 +1017,16 @@ const CONFIG = {
       return;
     }
 
+    const np = world.nightPolaroid;
+    if (np.state !== "hidden" && dist(x, y, np.x, np.y) <= Math.max(36 * baseUnit, 42)) {
+      np.scale = 1.18;
+      np.vScale = 0;
+      emitSnowPuff(np.x, np.y, 12, 0.9, true);
+      sound.playMoonChime(2);
+      openNightModal();
+      return;
+    }
+
     if (world.snowCat.state === "sitting" && dist(x, y, world.snowCat.x, world.snowCat.y - 14 * baseUnit) <= 36 * baseUnit) {
       world.snowCat.purrTimer = 2.4;
       world.snowCat.hopPhase = 1;
@@ -1076,7 +1131,12 @@ const CONFIG = {
     const y = e.clientY - rect.top;
     world.pointer = { x, y, active: true };
 
-    if (drag.pointerId !== e.pointerId || !drag.mode) return;
+    if (drag.pointerId !== e.pointerId || !drag.mode) {
+      const np = world.nightPolaroid;
+      const overPolaroid = np.state !== "hidden" && dist(x, y, np.x, np.y) <= Math.max(36 * baseUnit, 42);
+      canvas.style.cursor = overPolaroid ? "pointer" : "";
+      return;
+    }
 
     const dx = x - drag.lastX;
     const dy = y - drag.lastY;
@@ -1335,7 +1395,13 @@ const CONFIG = {
         world.tracks = [];
         world.bubbles = [];
         world.snowCat.state = "hidden";
+        world.nightPolaroid.state = "hidden";
         spawnMounds(4);
+        if (isNightMode) {
+          setTimeout(() => {
+            if (world.nightPolaroid.state === "hidden") spawnNightPolaroid();
+          }, 1500);
+        }
       }
     }
 
@@ -1740,6 +1806,56 @@ const CONFIG = {
       const b = world.bubbles[i];
       b.life += dt;
       if (b.life >= b.maxLife) world.bubbles.splice(i, 1);
+    }
+
+    const np = world.nightPolaroid;
+    if (np.state !== "hidden") {
+      np.vScale += (1 - np.scale) * 180 * dt;
+      np.vScale *= Math.exp(-10 * dt);
+      np.scale += np.vScale * dt;
+
+      if (np.state === "falling") {
+        const fallSpeed = reducedMotion ? 190 : 58 + 14 * Math.cos(time * 1.9 + np.phase);
+        np.y += fallSpeed * dt;
+        const flutter = reducedMotion ? 0 : Math.sin(time * 1.75 + np.phase) * 28 * baseUnit;
+        np.x = clamp(np.anchorX + flutter, 36, W - 36);
+        np.rot = reducedMotion ? -0.12 : Math.cos(time * 1.75 + np.phase) * 0.28;
+
+        np.sparkTimer -= dt;
+        if (np.sparkTimer <= 0 && !reducedMotion) {
+          np.sparkTimer = 0.24;
+          world.particles.push({
+            kind: "spark",
+            x: np.x + (Math.random() - 0.5) * 16,
+            y: np.y - 12 * baseUnit,
+            vx: (Math.random() - 0.5) * 18,
+            vy: -14 - Math.random() * 14,
+            r: 2.2 + Math.random() * 2.0,
+            life: 0,
+            maxLife: 0.75,
+            gravity: 6,
+            color: "#ffdf91"
+          });
+        }
+
+        if (np.y >= np.targetY) {
+          np.y = np.targetY;
+          np.anchorX = np.x;
+          np.nx = np.x / Math.max(W, 1);
+          np.rot = -0.14;
+          np.scale = 0.86;
+          np.vScale = 4.5;
+          np.state = "landed";
+          emitSnowPuff(np.x, np.y + 14 * baseUnit, 8, 0.75, true);
+          sound.playPof(0.35, 1.3);
+        }
+      } else if (np.state === "landed") {
+        np.zzzTimer -= dt;
+        if (np.zzzTimer <= 0 && !reducedMotion) {
+          np.zzzTimer = 3.2 + Math.random() * 2.4;
+          emitEmoteParticles(np.x + 12 * baseUnit, np.y - 16 * baseUnit, "zzz", 1);
+        }
+      }
     }
   }
 
@@ -3082,6 +3198,76 @@ const CONFIG = {
     ctx.restore();
   }
 
+  function drawNightPolaroid() {
+    const np = world.nightPolaroid;
+    if (np.state === "hidden") return;
+    const sc = baseUnit * np.scale;
+    const w = 32 * sc;
+    const h = 38 * sc;
+    const pulse = reducedMotion ? 0.85 : 0.72 + 0.28 * Math.sin(time * 2.6);
+
+    if (np.state === "landed") {
+      drawContactShadow(np.x, np.y + h * 0.48, w * 0.72, 0.36);
+    } else if (np.y > H * 0.3) {
+      const prox = clamp((np.y - H * 0.3) / Math.max(np.targetY - H * 0.3, 1), 0, 1);
+      drawContactShadow(np.x, np.targetY + h * 0.46, w * (0.35 + prox * 0.37), 0.28 * prox);
+    }
+
+    ctx.save();
+    ctx.translate(np.x, np.y);
+    ctx.rotate(np.rot);
+
+    const glow = ctx.createRadialGradient(0, 0, w * 0.2, 0, 0, w * 1.45);
+    glow.addColorStop(0, `rgba(255, 223, 145, ${0.38 * pulse})`);
+    glow.addColorStop(0.55, `rgba(255, 186, 92, ${0.14 * pulse})`);
+    glow.addColorStop(1, "rgba(255, 186, 92, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, w * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#faf6ee";
+    ctx.strokeStyle = "rgba(148, 164, 188, 0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 3 * sc);
+    ctx.fill();
+    ctx.stroke();
+
+    const pad = 3.2 * sc;
+    const imgW = w - pad * 2;
+    const imgH = imgW * 0.92;
+    ctx.fillStyle = "#162347";
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.5 + pad, -h * 0.5 + pad, imgW, imgH, 1.5 * sc);
+    ctx.fill();
+
+    ctx.fillStyle = "#fff1c2";
+    ctx.beginPath();
+    ctx.arc(-imgW * 0.18, -h * 0.5 + pad + imgH * 0.36, 3.3 * sc, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#162347";
+    ctx.beginPath();
+    ctx.arc(-imgW * 0.11, -h * 0.5 + pad + imgH * 0.31, 2.7 * sc, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffe8a6";
+    ctx.beginPath();
+    ctx.arc(imgW * 0.2, -h * 0.5 + pad + imgH * 0.28, 1.1 * sc, 0, Math.PI * 2);
+    ctx.arc(imgW * 0.08, -h * 0.5 + pad + imgH * 0.58, 0.9 * sc, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(74, 86, 112, 0.48)";
+    ctx.lineWidth = 1.2 * sc;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.22, h * 0.34);
+    ctx.lineTo(w * 0.22, h * 0.34);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function drawWindResetVeil() {
     if (world.windResetTimer <= 0) return;
     const p = 1 - world.windResetTimer / 1.4;
@@ -3142,8 +3328,15 @@ const CONFIG = {
         }
       });
     }
+    if (world.nightPolaroid.state === "landed") {
+      drawables.push({ y: world.nightPolaroid.y + 18 * baseUnit, draw: () => drawNightPolaroid() });
+    }
     drawables.sort((a, b) => a.y - b.y);
     for (const d of drawables) d.draw();
+
+    if (world.nightPolaroid.state === "falling") {
+      drawNightPolaroid();
+    }
 
     drawSnapGuides();
     drawParticles();
@@ -3341,6 +3534,9 @@ const CONFIG = {
   }
 
   let lastNightImgIdx = -1;
+  let preloadedNightSrc = "";
+  let preloadedNightReady = false;
+  let nightModalOpenedAt = 0;
 
   function pickRandomNightImage() {
     const list = Array.isArray(CONFIG.SLEEPING_IMAGES) ? CONFIG.SLEEPING_IMAGES.filter(Boolean) : [];
@@ -3355,36 +3551,62 @@ const CONFIG = {
     return `${CONFIG.SLEEPING_IMAGE_DIR || "./assets/tidur/"}${entry}`;
   }
 
-  function loadRandomNightPhoto() {
+  function applyNightPhoto(src) {
+    nightPhoto.src = src;
+    nightPhoto.classList.remove("is-hidden");
+    nightFallback.classList.remove("is-visible");
+  }
+
+  function preloadNextNightPhoto() {
     const src = pickRandomNightImage();
-    if (!src) {
-      nightPhoto.classList.add("is-hidden");
-      nightFallback.classList.add("is-visible");
-      return;
-    }
+    preloadedNightSrc = src;
+    preloadedNightReady = false;
+    if (!src) return;
     const probe = new Image();
     probe.onload = () => {
-      nightPhoto.src = src;
-      nightPhoto.classList.remove("is-hidden");
-      nightFallback.classList.remove("is-visible");
+      if (preloadedNightSrc === src) {
+        preloadedNightReady = true;
+        if (nightModal.classList.contains("is-open") && nightPhoto.classList.contains("is-hidden")) {
+          applyNightPhoto(src);
+        }
+      }
     };
     probe.onerror = () => {
-      nightPhoto.classList.add("is-hidden");
-      nightFallback.classList.add("is-visible");
+      if (preloadedNightSrc === src) preloadedNightReady = false;
     };
     probe.src = src;
   }
 
   function openNightModal() {
-    loadRandomNightPhoto();
+    if (!preloadedNightSrc) preloadNextNightPhoto();
+    if (preloadedNightReady && preloadedNightSrc) {
+      applyNightPhoto(preloadedNightSrc);
+    } else if (preloadedNightSrc) {
+      const targetSrc = preloadedNightSrc;
+      const probe = new Image();
+      probe.onload = () => {
+        if (nightModal.classList.contains("is-open")) applyNightPhoto(targetSrc);
+      };
+      probe.onerror = () => {
+        nightPhoto.classList.add("is-hidden");
+        nightFallback.classList.add("is-visible");
+      };
+      probe.src = targetSrc;
+    } else {
+      nightPhoto.classList.add("is-hidden");
+      nightFallback.classList.add("is-visible");
+    }
+    nightModalOpenedAt = performance.now();
     nightModal.classList.add("is-open");
     nightDismissBtn.focus();
   }
 
   function closeNightModal() {
+    if (performance.now() - nightModalOpenedAt < 320) return;
     nightModal.classList.remove("is-open");
     nightReopenBtn.classList.add("is-visible");
     nightReopenBtn.focus();
+    preloadNextNightPhoto();
   }
 
   audioBtn.addEventListener("click", toggleAudio);
@@ -3432,8 +3654,8 @@ const CONFIG = {
 
   if (isNightMode) {
     setTimeout(() => {
-      openNightModal();
-    }, 1500);
+      spawnNightPolaroid();
+    }, 1200);
   }
 
   requestAnimationFrame(frame);
