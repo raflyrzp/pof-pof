@@ -58,7 +58,12 @@
   <div class="modal-backdrop" id="polaroidModal" role="dialog" aria-modal="true" aria-labelledby="polaroidTitle">
     <div class="polaroid-sheet">
       <h2 id="polaroidTitle" class="sr-only">Pratinjau Foto Polaroid Pof-Pof</h2>
-      <img id="polaroidImg" class="polaroid-preview" width="318" height="378" alt="Hasil foto Polaroid malam salju Pof-Pof">
+      <img id="polaroidImg" class="polaroid-preview" width="306" height="364" alt="Hasil foto Polaroid malam salju Pof-Pof">
+      <div class="polaroid-note-field">
+        <label for="polaroidNoteInput" class="sr-only">Catatan tambahan di Polaroid</label>
+        <input id="polaroidNoteInput" class="polaroid-note-input" name="polaroidNote" type="text" maxlength="32" autocomplete="off" placeholder="Tulis catatan kecil…">
+        <span class="polaroid-note-count" id="polaroidNoteCount" aria-hidden="true">0/32</span>
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn-primary" id="savePolaroidBtn">Simpan Foto</button>
         <button type="button" class="btn-quiet" id="closePolaroidBtn">Tutup</button>

@@ -257,10 +257,60 @@ button:focus-visible {
 
 .polaroid-preview {
   display: block;
-  width: min(318px, calc(100vw - 44px));
+  width: min(306px, calc(100vw - 44px));
+  max-height: 54dvh;
   height: auto;
+  object-fit: contain;
   border-radius: 4px;
   box-shadow: 0 18px 44px rgba(6, 11, 28, 0.56);
+}
+
+.polaroid-note-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(306px, calc(100vw - 44px));
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background: rgba(16, 26, 51, 0.72);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.polaroid-note-field:focus-within {
+  border-color: rgba(255, 223, 145, 0.68);
+  background: rgba(22, 34, 64, 0.86);
+  outline: 2px solid var(--lantern-core);
+  outline-offset: 2px;
+}
+
+.polaroid-note-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--snow-surface);
+  font-family: inherit;
+  font-size: 1rem;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.polaroid-note-input::placeholder {
+  color: rgba(238, 244, 250, 0.45);
+}
+
+.polaroid-note-input:focus {
+  outline: none;
+}
+
+.polaroid-note-count {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(238, 244, 250, 0.5);
 }
 
 .modal-actions {

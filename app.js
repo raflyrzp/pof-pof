@@ -8,6 +8,7 @@ const CONFIG = {
   MOON_SECRET_TEXT: "proud of you, quietly.",
   MOON_SECRET_TEXT_THIRD: "the moon is beautiful, isn't it?",
   POLAROID_CAPTION: "pof-pof❄️",
+  POLAROID_NOTE_MAX_LEN: 32,
   NORMAL_QUOTES: [
     "satu-satu aja, kelar kok.",
     "isokay ngeluh.",
@@ -71,6 +72,8 @@ const CONFIG = {
   const flashLayer = document.getElementById("flashLayer");
   const polaroidModal = document.getElementById("polaroidModal");
   const polaroidImg = document.getElementById("polaroidImg");
+  const polaroidNoteInput = document.getElementById("polaroidNoteInput");
+  const polaroidNoteCount = document.getElementById("polaroidNoteCount");
   const savePolaroidBtn = document.getElementById("savePolaroidBtn");
   const closePolaroidBtn = document.getElementById("closePolaroidBtn");
   const nightModal = document.getElementById("nightModal");
@@ -3187,21 +3190,28 @@ const CONFIG = {
     announce("Salju direset dengan embusan angin");
   }
 
+  const polaroidOutCanvas = document.createElement("canvas");
+  polaroidOutCanvas.width = 960;
+  polaroidOutCanvas.height = 1140;
+  const polaroidOutCtx = polaroidOutCanvas.getContext("2d");
+
+  const polaroidPhotoCanvas = document.createElement("canvas");
+  polaroidPhotoCanvas.width = 840;
+  polaroidPhotoCanvas.height = 840;
+  const polaroidPhotoCtx = polaroidPhotoCanvas.getContext("2d");
+
   let latestPolaroidUrl = "";
+  let latestPolaroidDate = "";
 
-  function capturePolaroid() {
-    markFirstInteraction();
-    sound.playCameraShutter();
+  function updatePolaroidCounter(len) {
+    polaroidNoteCount.textContent = `${len}/${CONFIG.POLAROID_NOTE_MAX_LEN}`;
+  }
 
-    if (!reducedMotion) {
-      flashLayer.classList.add("is-flashing");
-      setTimeout(() => flashLayer.classList.remove("is-flashing"), 90);
-    }
-
-    const out = document.createElement("canvas");
-    out.width = 960;
-    out.height = 1140;
-    const octx = out.getContext("2d");
+  function renderPolaroidWithNote(rawNote = "") {
+    const octx = polaroidOutCtx;
+    const out = polaroidOutCanvas;
+    const pad = 60;
+    const photoSize = 840;
 
     octx.fillStyle = "#faf6ee";
     octx.fillRect(0, 0, out.width, out.height);
@@ -3212,7 +3222,61 @@ const CONFIG = {
     octx.fillStyle = paperGrad;
     octx.fillRect(0, 0, out.width, out.height);
 
-    const pad = 60;
+    octx.save();
+    octx.beginPath();
+    octx.roundRect(pad, pad, photoSize, photoSize, 4);
+    octx.clip();
+    octx.drawImage(polaroidPhotoCanvas, pad, pad, photoSize, photoSize);
+    octx.restore();
+
+    octx.strokeStyle = "rgba(110, 100, 86, 0.22)";
+    octx.lineWidth = 2;
+    octx.strokeRect(pad, pad, photoSize, photoSize);
+
+    const note = rawNote.trim().slice(0, CONFIG.POLAROID_NOTE_MAX_LEN);
+    octx.textAlign = "center";
+    octx.textBaseline = "middle";
+
+    if (note) {
+      let noteSize = 48;
+      octx.font = `600 ${noteSize}px 'Caveat', cursive, serif`;
+      while (octx.measureText(note).width > photoSize - 24 && noteSize > 28) {
+        noteSize -= 2;
+        octx.font = `600 ${noteSize}px 'Caveat', cursive, serif`;
+      }
+      octx.fillStyle = "#2c3549";
+      octx.fillText(note, out.width * 0.5, pad + photoSize + 64);
+
+      octx.fillStyle = "#4c566c";
+      octx.font = "600 34px 'Caveat', cursive, serif";
+      octx.fillText(CONFIG.POLAROID_CAPTION, out.width * 0.5, pad + photoSize + 122);
+
+      octx.fillStyle = "#7e8799";
+      octx.font = "500 26px 'Caveat', cursive, serif";
+      octx.fillText(latestPolaroidDate, out.width * 0.5, pad + photoSize + 166);
+    } else {
+      octx.fillStyle = "#313a4e";
+      octx.font = "600 50px 'Caveat', cursive, serif";
+      octx.fillText(CONFIG.POLAROID_CAPTION, out.width * 0.5, pad + photoSize + 92);
+
+      octx.fillStyle = "#7a8395";
+      octx.font = "500 30px 'Caveat', cursive, serif";
+      octx.fillText(latestPolaroidDate, out.width * 0.5, pad + photoSize + 150);
+    }
+
+    latestPolaroidUrl = out.toDataURL("image/png");
+    polaroidImg.src = latestPolaroidUrl;
+  }
+
+  function capturePolaroid() {
+    markFirstInteraction();
+    sound.playCameraShutter();
+
+    if (!reducedMotion) {
+      flashLayer.classList.add("is-flashing");
+      setTimeout(() => flashLayer.classList.remove("is-flashing"), 90);
+    }
+
     const photoSize = 840;
     const sw = canvas.width;
     const sh = canvas.height;
@@ -3228,41 +3292,33 @@ const CONFIG = {
     }
     const sx = clamp(focusX - side * 0.5, 0, Math.max(0, sw - side));
 
-    octx.save();
-    octx.beginPath();
-    octx.roundRect(pad, pad, photoSize, photoSize, 4);
-    octx.clip();
-    octx.drawImage(canvas, sx, sy, side, side, pad, pad, photoSize, photoSize);
+    polaroidPhotoCtx.clearRect(0, 0, photoSize, photoSize);
+    polaroidPhotoCtx.drawImage(canvas, sx, sy, side, side, 0, 0, photoSize, photoSize);
 
-    const vignette = octx.createRadialGradient(pad + photoSize * 0.5, pad + photoSize * 0.5, photoSize * 0.34, pad + photoSize * 0.5, pad + photoSize * 0.5, photoSize * 0.72);
+    const vignette = polaroidPhotoCtx.createRadialGradient(
+      photoSize * 0.5,
+      photoSize * 0.5,
+      photoSize * 0.34,
+      photoSize * 0.5,
+      photoSize * 0.5,
+      photoSize * 0.72
+    );
     vignette.addColorStop(0, "rgba(0,0,0,0)");
     vignette.addColorStop(1, "rgba(10, 18, 38, 0.22)");
-    octx.fillStyle = vignette;
-    octx.fillRect(pad, pad, photoSize, photoSize);
-    octx.restore();
+    polaroidPhotoCtx.fillStyle = vignette;
+    polaroidPhotoCtx.fillRect(0, 0, photoSize, photoSize);
 
-    octx.strokeStyle = "rgba(110, 100, 86, 0.22)";
-    octx.lineWidth = 2;
-    octx.strokeRect(pad, pad, photoSize, photoSize);
-
-    const formattedDate = new Intl.DateTimeFormat("id-ID", {
+    latestPolaroidDate = new Intl.DateTimeFormat("id-ID", {
       day: "numeric",
       month: "short",
       year: "numeric"
     }).format(new Date());
 
-    octx.textAlign = "center";
-    octx.textBaseline = "middle";
-    octx.fillStyle = "#313a4e";
-    octx.font = "600 50px 'Caveat', cursive, serif";
-    octx.fillText(CONFIG.POLAROID_CAPTION, out.width * 0.5, pad + photoSize + 92);
+    polaroidNoteInput.maxLength = CONFIG.POLAROID_NOTE_MAX_LEN;
+    polaroidNoteInput.value = "";
+    updatePolaroidCounter(0);
+    renderPolaroidWithNote("");
 
-    octx.fillStyle = "#7a8395";
-    octx.font = "500 30px 'Caveat', cursive, serif";
-    octx.fillText(formattedDate, out.width * 0.5, pad + photoSize + 150);
-
-    latestPolaroidUrl = out.toDataURL("image/png");
-    polaroidImg.src = latestPolaroidUrl;
     polaroidModal.classList.add("is-open");
     savePolaroidBtn.focus();
     announce("Foto Polaroid siap disimpan");
@@ -3334,6 +3390,13 @@ const CONFIG = {
   audioBtn.addEventListener("click", toggleAudio);
   resetBtn.addEventListener("click", triggerWindReset);
   cameraBtn.addEventListener("click", capturePolaroid);
+  polaroidNoteInput.addEventListener("input", () => {
+    if (polaroidNoteInput.value.length > CONFIG.POLAROID_NOTE_MAX_LEN) {
+      polaroidNoteInput.value = polaroidNoteInput.value.slice(0, CONFIG.POLAROID_NOTE_MAX_LEN);
+    }
+    updatePolaroidCounter(polaroidNoteInput.value.length);
+    renderPolaroidWithNote(polaroidNoteInput.value);
+  });
   savePolaroidBtn.addEventListener("click", savePolaroidFile);
   closePolaroidBtn.addEventListener("click", closePolaroidModal);
   polaroidModal.addEventListener("click", (e) => {
